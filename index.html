@@ -949,16 +949,11 @@ if ('serviceWorker' in navigator) {
 <div id="version-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="version-modal-title">
   <div id="version-modal">
     <header>
-      <h3 id="version-modal-title">Neuerungen – Version&nbsp;2.1</h3>
+      <h3 id="version-modal-title">Update-Test – Version&nbsp;2.1.1</h3>
       <button class="btn-x" id="version-modal-x" aria-label="Popup schließen">✕</button>
     </header>
     <div class="modal-body">
-      <p>Dieses Fenster erscheint nur beim ersten Start nach einem Update.</p>
-      <ul>
-        <li>Versionsnummer geändert auf 2.1</li>
-        <li>Logo-Feld vergrößert und mittig zwischen Programmnamen und Drucken positioniert</li>
-        <li>Header-Layout optimiert (saubere Ausrichtung mit Grid)</li>
-    </ul>
+      <p>Die installierte App hat das Update vom 1. Dezember 2026 geladen.</p>
     </div>
     <div class="modal-actions">
       <button class="btn-close" id="version-modal-close">OK</button>
@@ -968,7 +963,7 @@ if ('serviceWorker' in navigator) {
 
 <script>
 (function() {
-  const CURRENT_VERSION = '2.1';
+  const CURRENT_VERSION = '2.1.1';
   const KEY = 'mediCalcVet_seen_version_' + CURRENT_VERSION;
 
   function showModal() {
