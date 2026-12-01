@@ -313,8 +313,7 @@ table tfoot td:nth-last-child(2) {
   <div class="wrap">
     <header>
       <div class="header-left">
-        <button type="button" id="load-update" hidden></button>
-        <h1>MediCalc-Vet <span id="app-version" style="font-size:12px; font-weight:normal; color:#9ca3af; margin-left:8px;">v2.7</span></h1>
+        <h1>MediCalc-Vet <span id="app-version" style="font-size:12px; font-weight:normal; color:#9ca3af; margin-left:8px;">v2.8</span></h1>
         <div class="sub">Getrennte Profile (Hund, Katze, …), lokale Speicherung, Export/Import.</div>
       </div>
       
@@ -954,7 +953,7 @@ if ('serviceWorker' in navigator) {
       <button class="btn-x" id="version-modal-x" aria-label="Popup schließen">✕</button>
     </header>
     <div class="modal-body">
-      <p>Mit Version 2.7 testen wir die automatische Update-Prüfung. Beim Öffnen und bei der Rückkehr zur App sucht MediCalc-Vet online nach einer neuen Version. Sobald ein Update verfügbar ist, erscheint die Schaltfläche „Update laden“. Du entscheidest, wann du deine Arbeit unterbrichst und aktualisierst.</p>
+      <p>Beim Öffnen lädt MediCalc-Vet verfügbare Updates automatisch. Danach siehst du hier einmalig, was in der neuen Version hinzugekommen ist.</p>
     </div>
     <div class="modal-actions">
       <button class="btn-close" id="version-modal-close">OK</button>
@@ -968,16 +967,12 @@ if ('serviceWorker' in navigator) {
   const CURRENT_VERSION = document.querySelector(versionSelector).textContent.trim().slice(1);
   document.getElementById('release-number').textContent = CURRENT_VERSION;
 
-  const updateButton = document.getElementById('load-update');
-  let checking = false;
-
   async function checkForUpdate() {
-    if (checking || document.hidden || !/^https?:$/.test(location.protocol)) return;
-    checking = true;
+    if (!/^https?:$/.test(location.protocol)) return;
     try {
       const url = new URL(location.href);
       url.searchParams.set('updateCheck', Date.now().toString());
-      const response = await fetch(url, { cache: 'no-store' });
+      const response = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(5000) });
       if (!response.ok) return;
       const published = new DOMParser().parseFromString(await response.text(), 'text/html');
       const label = published.querySelector(versionSelector)?.textContent.trim();
@@ -988,23 +983,14 @@ if ('serviceWorker' in navigator) {
       for (let i = 0; i < Math.max(currentParts.length, publishedParts.length); i++) {
         const difference = (publishedParts[i] || 0) - (currentParts[i] || 0);
         if (!difference) continue;
-        if (difference > 0) {
-          updateButton.textContent = 'Update laden – Version ' + version;
-          updateButton.hidden = false;
-          updateButton.onclick = () => location.replace(url.href);
-        }
+        if (difference > 0) return url;
         break;
       }
     } catch {
       // Bei fehlender Verbindung bleibt die geöffnete App nutzbar.
-    } finally {
-      checking = false;
     }
   }
 
-  window.addEventListener('pageshow', checkForUpdate);
-  document.addEventListener('visibilitychange', checkForUpdate);
-  window.addEventListener('online', checkForUpdate);
   const KEY = 'mediCalcVet_seen_version_' + CURRENT_VERSION;
 
   function showModal() {
@@ -1029,25 +1015,25 @@ if ('serviceWorker' in navigator) {
     if (b2) b2.addEventListener('click', () => { markSeen(); hideModal(); });
   }
 
-  // Only show once per version on this device/browser
-  let seen = null;
-  try { seen = localStorage.getItem(KEY); } catch (e) {}
-
-  if (!seen) {
-    // Defer until DOM ready
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => { wire(); showModal(); }, { once: true });
-    } else {
-      wire(); showModal();
+  async function start() {
+    wire();
+    let edited = false;
+    const markEdited = () => { edited = true; };
+    document.addEventListener('input', markEdited, true);
+    document.addEventListener('click', markEdited, true);
+    const update = await checkForUpdate();
+    document.removeEventListener('input', markEdited, true);
+    document.removeEventListener('click', markEdited, true);
+    if (update && !edited) {
+      location.replace(update.href);
+      return;
     }
-  } else {
-    // ensure listeners still exist (no show)
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', wire, { once: true });
-    } else {
-      wire();
-    }
+    let seen = null;
+    try { seen = localStorage.getItem(KEY); } catch (e) {}
+    if (!seen) showModal();
   }
+
+  start();
 })();
 </script>
 
